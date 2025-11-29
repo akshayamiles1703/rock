@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rock Paper Scissors</title>
+  
+</head>
+<style>
+    body {
+  background-color:bisque;
+  font-family: Arial, sans-serif;
+  text-align: center;
+  margin-top: 40px;
+  transition: 0.3s ease-in-out;
+}
+
+/* Buttons */
+button {
+  font-size: 18px;
+  padding: 12px 25px;
+  margin: 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.2s ease, background 0.3s;
+}
+
+button:hover {
+  transform: scale(1.1);
+  background:#555;
+}
+
+/* Result */
+#result {
+  font-size: 26px;
+  margin: 20px 0;
+  min-height: 30px;
+}
+
+/* Win Animation */
+@keyframes celebrate {
+  0% { transform: scale(1); color: green; }
+  50% { transform: scale(1.4); color: gold; }
+  100% { transform: scale(1); color: green; }
+}
+
+.win {
+  animation: celebrate 0.6s ease-in-out;
+}
+
+/* Dark Mode */
+body.dark {
+  background: #222;
+  color:#555;
+}
+
+body.dark button {
+  background: #444;
+  color: white;
+}
+
+body.dark button:hover {
+  background: #555;
+}
+
+/* Emoji Mode */
+body.emoji .choice-btn {
+  font-size: 40px;
+}
+
+/* Meme Mode */
+body.meme {
+  background: url("assets/meme.jpg");
+  background-size: cover;
+  color: white;
+  text-shadow: 2px 2px 4px #000;
+}
+
+  </style>
+
+
+<body>
+   
+
+  <h1>Rock👊 Paper✋ Scissors✌</h1>
+
+  <!-- SETTINGS -->
+  <div id="settings">
+    <label for="difficulty">AI Difficulty:</label>
+    <select id="difficulty">
+      <option value="easy">Easy</option>
+      <option value="normal">Normal</option>
+      <option value="hard">Hard</option>
+    </select>
+
+    <label for="theme">Theme:</label>
+    <select id="theme">
+      <option value="">Default</option>
+      <option value="dark">Dark Mode</option>
+      <option value="emoji">Emoji Mode</option>
+      <option value="meme">Meme Mode</option>
+    </select>
+  </div>
+
+  <!-- PLAYER CHOICES -->
+  <div id="choices">
+    <button id="rock" class="choice-btn">Rock</button>
+    <button id="paper" class="choice-btn">Paper</button>
+    <button id="scissors" class="choice-btn">Scissors</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result">Result will appear here</div>
+
+  <!-- SCOREBOARD -->
+  <div id="score">
+    Player: <span id="playerScore">0</span> |
+    Computer: <span id="computerScore">0</span>
+  </div>
+
+  <!-- STREAK -->
+  <div id="streak">Win Streak: 0</div>
+
+  <!-- LEADERBOARD -->
+  <div id="leaderboard">Best Streak: <span id="bestStreak">0</span></div>
+
+  <script>
+    // Sound files (add your own MP3 inside /assets)
+const winSound = new Audio("assets/win.mp3");
+const loseSound = new Audio("assets/lose.mp3");
+const tieSound = new Audio("assets/tie.mp3");
+
+// GAME VARIABLES
+let playerScore = 0;
+let computerScore = 0;
+let winStreak = 0;
+let bestStreak = localStorage.getItem("bestStreak") || 0;
+document.getElementById("bestStreak").textContent = bestStreak;
+
+let difficulty = "easy";
+let lastPlayerChoice = null;
+const choices = ["rock", "paper", "scissors"];
+
+// DIFFICULTY DROPDOWN
+document.getElementById("difficulty").addEventListener("change", e => {
+  difficulty = e.target.value;
+});
+
+// THEME SWITCHER
+document.getElementById("theme").addEventListener("change", e => {
+  document.body.className = ""; 
+  document.body.classList.add(e.target.value);
+  updateButtonsForTheme(e.target.value);
+});
+
+// Change buttons during Emoji Mode
+function updateButtonsForTheme(theme) {
+  const rock = document.getElementById("rock");
+  const paper = document.getElementById("paper");
+  const scissors = document.getElementById("scissors");
+
+  if (theme === "emoji") {
+    rock.textContent = "👊";
+    paper.textContent = "✋";
+    scissors.textContent = "✌";
+  } else {
+    rock.textContent = "Rock";
+    paper.textContent = "Paper";
+    scissors.textContent = "Scissors";
+  }
+}
+
+// COMPUTER CHOICE LOGIC
+function getComputerChoice() {
+  if (difficulty === "easy" || lastPlayerChoice === null) {
+    return choices[Math.floor(Math.random() * 3)];
+  }
+
+  if (difficulty === "normal") {
+    return Math.random() > 0.5 ? counter(lastPlayerChoice) : choices[Math.floor(Math.random() * 3)];
+  }
+
+  if (difficulty === "hard") {
+    return Math.random() > 0.2 ? counter(lastPlayerChoice) : choices[Math.floor(Math.random() * 3)];
+  }
+}
+
+function counter(choice) {
+  if (choice === "rock") return "paper";
+  if (choice === "paper") return "scissors";
+  return "rock";
+}
+
+// PLAY ROUND
+function playRound(playerChoice) {
+  lastPlayerChoice = playerChoice;
+  const computerChoice = getComputerChoice();
+
+  let resultText = "";
+  let resultType = "";
+
+  if (playerChoice === computerChoice) {
+    resultText = "Tie!";
+    resultType = "tie";
+  } else if (
+    (playerChoice === "rock" && computerChoice === "scissors") ||
+    (playerChoice === "paper" && computerChoice === "rock") ||
+    (playerChoice === "scissors" && computerChoice === "paper")
+  ) {
+    resultText = "You Win!";
+    resultType = "win";
+    playerScore++;
+    winStreak++;
+    celebrateWin();
+  } else {
+    resultText = "You Lose!";
+    resultType = "lose";
+    computerScore++;
+    winStreak = 0;
+  }
+
+  document.getElementById("result").textContent = resultText;
+  document.getElementById("playerScore").textContent = playerScore;
+  document.getElementById("computerScore").textContent = computerScore;
+  document.getElementById("streak").textContent = "Win Streak: " + winStreak;
+
+  playSound(resultType);
+  updateLeaderboard(winStreak);
+}
+
+// WIN CELEBRATION
+function celebrateWin() {
+  const resultDiv = document.getElementById("result");
+  resultDiv.classList.add("win");
+  setTimeout(() => resultDiv.classList.remove("win"), 600);
+}
+
+// SOUND HANDLER
+function playSound(result) {
+  if (result === "win") winSound.play();
+  else if (result === "lose") loseSound.play();
+  else tieSound.play();
+}
+
+// LEADERBOARD
+function updateLeaderboard(streak) {
+  if (streak > bestStreak) {
+    bestStreak = streak;
+    localStorage.setItem("bestStreak", bestStreak);
+  }
+  document.getElementById("bestStreak").textContent = bestStreak;
+}
+
+// BUTTON EVENTS
+document.getElementById("rock").onclick = () => playRound("rock");
+document.getElementById("paper").onclick = () => playRound("paper");
+document.getElementById("scissors").onclick = () => playRound("scissors");
+
+  </script>
+</body>
+</html>
